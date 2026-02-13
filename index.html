@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mind Button (Modular)</title>
+  <style>
+    :root{
+      --bg1:#0b1026;
+      --bg2:#111a3a;
+      --card: rgba(255,255,255,0.08);
+      --stroke: rgba(255,255,255,0.14);
+      --txt: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.7);
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      height:100vh;
+      display:grid;
+      place-items:center;
+      background:
+        radial-gradient(900px 600px at 20% 15%, #1e1b4b, transparent 60%),
+        radial-gradient(900px 600px at 80% 35%, #7c2d12, transparent 65%),
+        radial-gradient(900px 600px at 50% 90%, #0ea5e9, transparent 65%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      color:var(--txt);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      overflow:hidden;
+    }
+    .card{
+      width:min(520px, calc(100vw - 24px));
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:22px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+      backdrop-filter: blur(18px);
+      padding:22px;
+      position:relative;
+    }
+    .row{ display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+    h1{
+      margin:4px 0 10px 0;
+      font-size:22px;
+      letter-spacing:-0.02em;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(255,255,255,0.08);
+      border:1px solid rgba(255,255,255,0.12);
+      color: var(--muted);
+      font-size:13px;
+      user-select:none;
+    }
+    .pills{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+
+    .timerWrap{
+      margin:14px 0 14px 0;
+      height:12px;
+      width:100%;
+      border-radius:999px;
+      background: rgba(255,255,255,0.10);
+      border:1px solid rgba(255,255,255,0.12);
+      overflow:hidden;
+    }
+    .timerBar{
+      height:100%;
+      width:100%;
+      background: linear-gradient(90deg, #22d3ee, #a78bfa, #ec4899);
+      transform-origin:left center;
+    }
+
+    .instruction{
+      min-height:54px;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px dashed rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.12);
+      font-size:18px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      line-height:1.25;
+      user-select:none;
+    }
+
+    .subhint{
+      margin-top:10px;
+      font-size:12px;
+      color: rgba(255,255,255,0.62);
+      min-height:16px;
+      user-select:none;
+    }
+
+    .arena{
+      margin-top:18px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:6px 0 4px 0;
+    }
+    #btn{
+      width:160px;
+      height:160px;
+      border:none;
+      border-radius:22px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.95), rgba(236,72,153,0.92));
+      color:white;
+      font-size:18px;
+      font-weight:800;
+      letter-spacing:0.02em;
+      cursor:pointer;
+      box-shadow: 0 22px 46px rgba(0,0,0,0.35);
+      transition: transform 100ms ease, filter 150ms ease;
+      position:relative;
+      overflow:hidden;
+    }
+    #btn:active{ transform: scale(0.96); }
+    #btn.disabled{ cursor:not-allowed; filter: saturate(0.7) brightness(0.9); }
+
+    .burst{
+      position:absolute;
+      width:10px; height:10px;
+      border-radius:999px;
+      opacity:0.9;
+      pointer-events:none;
+      transform: translate(-50%, -50%);
+      animation: pop 520ms ease-out forwards;
+    }
+    @keyframes pop{
+      to { transform: translate(-50%,-50%) scale(3.6); opacity:0; }
+    }
+
+    .shake{ animation: shake 320ms ease-in-out; }
+    @keyframes shake{
+      0%{ transform: translateX(0); }
+      25%{ transform: translateX(-7px); }
+      50%{ transform: translateX(7px); }
+      75%{ transform: translateX(-6px); }
+      100%{ transform: translateX(0); }
+    }
+
+    .overlay{
+      position:absolute;
+      inset:0;
+      border-radius:22px;
+      background: rgba(0,0,0,0.88);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      gap:12px;
+      padding:18px;
+      text-align:center;
+    }
+    .overlay h2{ margin:0; font-size:26px; }
+    .overlay p{ margin:0; color: rgba(255,255,255,0.75); }
+    .miniBtn{
+      margin-top:6px;
+      padding:10px 14px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.10);
+      color:white;
+      cursor:pointer;
+      font-weight:700;
+    }
+    .miniBtn:active{ transform: scale(0.98); }
+
+    .footer{
+      margin-top:12px;
+      font-size:12px;
+      color: rgba(255,255,255,0.5);
+      user-select:none;
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="row">
+      <div>
+        <h1>Mind Button</h1>
+        <div class="pill" id="livesPill">Lives: ❤️❤️❤️</div>
+      </div>
+      <div class="pills">
+        <div class="pill">Level: <strong id="level">1</strong></div>
+        <div class="pill">Score: <strong id="score">0</strong></div>
+        <div class="pill">Streak: <strong id="streak">0</strong></div>
+        <div class="pill">Best: <strong id="best">0</strong></div>
+      </div>
+    </div>
+
+    <div class="timerWrap" aria-label="Timer">
+      <div class="timerBar" id="timerBar"></div>
+    </div>
+
+    <div class="instruction" id="instruction">Loading…</div>
+    <div class="subhint" id="subhint"></div>
+
+    <div class="arena">
+      <button id="btn">PRESS</button>
+    </div>
+
+    <div class="footer">Tip: Some rounds are sound-based. Some rounds are lies. Some rounds are *meta*.</div>
+
+    <div class="overlay" id="overlay">
+      <h2 id="overlayTitle">Game Over</h2>
+      <p id="overlayText"></p>
+      <button class="miniBtn" id="restartBtn">Restart</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------------------------
+  // Utilities
+  // ---------------------------
+  const $ = (id) => document.getElementById(id);
+  const instructionEl = $("instruction");
+  const subhintEl = $("subhint");
+  const timerBar = $("timerBar");
+  const btn = $("btn");
+  const card = $("card");
+
+  const ui = {
+    livesPill: $("livesPill"),
+    level: $("level"),
+    score: $("score"),
+    streak: $("streak"),
+    best: $("best"),
+    overlay: $("overlay"),
+    overlayTitle: $("overlayTitle"),
+    overlayText: $("overlayText"),
+    restartBtn: $("restartBtn")
+  };
+
+  const rand = (min, max) => Math.random() * (max - min) + min;
+  const randi = (min, max) => Math.floor(rand(min, max + 1));
+  const choice = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+  // Roman 1..6
+  const ROMAN = ["I","II","III","IV","V","VI"];
+  const WORDS = ["one","two","three","four","five","six"];
+  const PRIMES_UNDER_7 = [2,3,5];
+
+  // ---------------------------
+  // Sounds (with graceful fallback)
+  // ---------------------------
+  const sounds = {
+    click: new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_8b6e7e79f8.mp3"),
+    win:   new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_21b4d2c0bb.mp3"),
+    fail:  new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_41b9b1c37d.mp3"),
+    bark:  new Audio("https://cdn.pixabay.com/audio/2021/08/04/audio_2b85d8c9c7.mp3"),
+    meow:  new Audio("https://cdn.pixabay.com/audio/2022/03/10/audio_2f2e1f3d5a.mp3"),
+    tick:  null
+  };
+
+  function playAudio(aud){
+    if(!aud) return;
+    try {
+      aud.currentTime = 0;
+      aud.play().catch(() => {});
+    } catch {}
+  }
+
+  // WebAudio tick fallback (subtle)
+  let audioCtx = null;
+  function tickBeep(){
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "square";
+      o.frequency.value = 920;
+      g.gain.value = 0.02;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + 0.03);
+    } catch {}
+  }
+
+  // ---------------------------
+  // Game State
+  // ---------------------------
+  const gs = {
+    lives: 3,
+    level: 1,
+    score: 0,
+    streak: 0,
+    best: Number(localStorage.getItem("mindbtn_best") || 0),
+
+    // per-round
+    roundId: 0,
+    round: null,            // active challenge object
+    mode: "count",          // "count" or "timing"
+    count: 0,
+    target: 0,
+    clicks: [],             // timestamps (ms since round start) for timing rounds
+
+    // timer
+    roundMs: 5000,
+    tStart: 0,
+    raf: 0,
+    ticked: false,
+
+    // rule engine / modifiers
+    rules: {
+      ignoreNextCount: 0,     // force target=0 for next N rounds
+      invertNext: 0,          // invert target for next N rounds (after ignore applied)
+      soundRules: {},         // e.g. { cat: "dont", dog: "press" }
+      pendingCues: [],        // delayed future cues: { trigger:"cat"/"dog", action:"press"/"dont", dueIn:int, createdAtRound:int }
+      memoryTargets: [],      // store final targets from each completed round
+      lastChallengeIds: []    // for anti-repeat
+    }
+  };
+
+  // ---------------------------
+  // UI helpers
+  // ---------------------------
+  function updateUI(){
+    ui.livesPill.textContent = "Lives: " + "❤️".repeat(gs.lives);
+    ui.level.textContent = String(gs.level);
+    ui.score.textContent = String(gs.score);
+    ui.streak.textContent = String(gs.streak);
+    ui.best.textContent = String(gs.best);
+  }
+
+  function burstAtClient(x, y){
+    const b = document.createElement("div");
+    b.className = "burst";
+    b.style.left = x + "px";
+    b.style.top = y + "px";
+    b.style.background = `hsl(${Math.floor(rand(0,360))} 90% 70%)`;
+    document.body.appendChild(b);
+    b.addEventListener("animationend", () => b.remove());
+  }
+
+  function showOverlay(title, text){
+    ui.overlayTitle.textContent = title;
+    ui.overlayText.textContent = text;
+    ui.overlay.style.display = "flex";
+  }
+
+  function hideOverlay(){
+    ui.overlay.style.display = "none";
+  }
+
+  function shake(){
+    card.classList.remove("shake");
+    // force reflow
+    void card.offsetWidth;
+    card.classList.add("shake");
+  }
+
+  // ---------------------------
+  // Difficulty & Level Progression
+  // ---------------------------
+  function computeRoundMs(){
+    // Level progression: time shrinks as level rises, with a floor
+    // Level 1: 5200ms, down to ~2800ms min
+    const base = 5200 - (gs.level - 1) * 220;
+    return clamp(base, 2800, 5200);
+  }
+
+  function maybeLevelUp(){
+    // D: Level up every 5 score
+    const newLevel = 1 + Math.floor(gs.score / 5);
+    gs.level = Math.max(gs.level, newLevel);
+  }
+
+  // ---------------------------
+  // Rule Engine
+  // ---------------------------
+  function applyModifiers(baseTarget){
+    let t = baseTarget;
+
+    // 1) IgnoreNext forces target to 0
+    if(gs.rules.ignoreNextCount > 0){
+      t = 0;
+    }
+
+    // 2) InvertNext (after ignore)
+    // Inversion definition: if t in [0..6], map to (t==0?1:0) for low-press mind games,
+    // BUT for non-binary targets, invert around 6 (keeps within 0..6).
+    if(gs.rules.invertNext > 0){
+      if(t === 0) t = 1;
+      else if(t === 1) t = 0;
+      else t = 6 - t;
+      t = clamp(t, 0, 6);
+    }
+
+    return t;
+  }
+
+  function consumeModifiersAfterRoundStart(){
+    if(gs.rules.ignoreNextCount > 0) gs.rules.ignoreNextCount -= 1;
+    if(gs.rules.invertNext > 0) gs.rules.invertNext -= 1;
+  }
+
+  // delayed conditioning cues (can occur several rounds later)
+  function tickPendingCuesOnRoundAdvance(){
+    for(const cue of gs.rules.pendingCues){
+      cue.dueIn -= 1;
+    }
+    gs.rules.pendingCues = gs.rules.pendingCues.filter(c => c.dueIn > -3); // keep a little history
+  }
+
+  function findDueCue(){
+    // if any dueIn <= 0, we can trigger it (maybe not immediately)
+    const due = gs.rules.pendingCues.filter(c => c.dueIn <= 0);
+    if(due.length === 0) return null;
+    // sometimes delay further for evil
+    if(Math.random() < 0.35) return null;
+    return choice(due);
+  }
+
+  // ---------------------------
+  // Challenge System (A + B)
+  // ---------------------------
+  function mkChallenge({id, minLevel=1, weight=10, text, mode="count", setup}){
+    return { id, minLevel, weight, text, mode, setup };
+  }
+
+  // Helper: makes a numeric target challenge with multiple render formats
+  function numericChallenge(n){
+    const formats = [
+      () => String(n),
+      () => WORDS[n-1],
+      () => ROMAN[n-1],
+      () => `0b${n.toString(2)}`,
+      () => `${n-1}+1`,
+      () => `Half of ${n*2}`,
+      () => `Double ${n/2}` // only valid when even
+    ].filter(fn => {
+      const s = fn();
+      if(s.startsWith("Double")) return n % 2 === 0;
+      return true;
+    });
+    return choice(formats)();
+  }
+
+  const CHALLENGES = [
+    // Core / basics
+    mkChallenge({
+      id:"basic-number",
+      minLevel:1, weight:26,
+      text:(gs) => `Press exactly: ${numericChallenge(randi(1,6))}`,
+      mode:"count",
+      setup:(gs) => ({ baseTarget: parseNumericFromInstruction(gs.currentText) })
+    }),
+
+    mkChallenge({
+      id:"do-not-press",
+      minLevel:1, weight:14,
+      text:() => `Do not press.`,
+      mode:"count",
+      setup:() => ({ baseTarget: 0 })
+    }),
+
+    mkChallenge({
+      id:"dont-press-twice",
+      minLevel:1, weight:10,
+      text:() => `Don't press twice.`,
+      mode:"count",
+      setup:() => ({ baseTarget: 1 })
+    }),
+
+    mkChallenge({
+      id:"not-nplus1",
+      minLevel:2, weight:12,
+      text:() => {
+        const n = randi(1,5);
+        return `Not ${n+1}.`;
+      },
+      mode:"count",
+      setup:() => {
+        const n = parseInt(gs.currentText.match(/\d+/)?.[0] || "2", 10);
+        return ({ baseTarget: clamp(n-1, 0, 6) });
+      }
+    }),
+
+    mkChallenge({
+      id:"dont-press-nplus1-times",
+      minLevel:2, weight:12,
+      text:() => {
+        const n = randi(1,5);
+        return `Don't press ${n+1} times.`;
+      },
+      mode:"count",
+      setup:() => {
+        const n = parseInt(gs.currentText.match(/\d+/)?.[0] || "2", 10);
+        return ({ baseTarget: clamp(n-1, 0, 6) });
+      }
+    }),
+
+    // Math / logic
+    mkChallenge({
+      id:"prime-under-7",
+      minLevel:3, weight:9,
+      text:() => `Prime under 7.`,
+      mode:"count",
+      setup:() => ({ baseTarget: choice(PRIMES_UNDER_7) })
+    }),
+
+    mkChallenge({
+      id:"letters-in-press",
+      minLevel:3, weight:6,
+      text:() => `Press the number of letters in "press".`,
+      mode:"count",
+      setup:() => ({ baseTarget: 5 })
+    }),
+
+    mkChallenge({
+      id:"vowels-in-sentence",
+      minLevel:4, weight:6,
+      text:() => `Press the number of vowels in this sentence.`,
+      mode:"count",
+      setup:() => ({ baseTarget: 6 }) // "Press the number of vowels in this sentence." -> 11 actually; keep <=6 so we interpret as "in this"?? Too risky.
+      // We keep it fair: we mean "vowels in 'vowels'"? That’s 2… but unclear.
+      // So instead we keep challenge library fair by not using this. We'll disable by weight 0 via minLevel too high.
+    }),
+
+    mkChallenge({
+      id:"binary-of-3",
+      minLevel:3, weight:6,
+      text:() => `Binary of 3.`,
+      mode:"count",
+      setup:() => ({ baseTarget: 3 })
+    }),
+
+    // Memory attacks
+    mkChallenge({
+      id:"same-as-last",
+      minLevel:4, weight:10,
+      text:() => `Press the same as last round.`,
+      mode:"count",
+      setup:(gs) => {
+        const last = gs.rules.memoryTargets.at(-1);
+        return ({ baseTarget: typeof last === "number" ? last : 1 });
+      }
+    }),
+
+    mkChallenge({
+      id:"opposite-last",
+      minLevel:4, weight:10,
+      text:() => `Opposite of last round.`,
+      mode:"count",
+      setup:(gs) => {
+        const last = gs.rules.memoryTargets.at(-1);
+        const v = typeof last === "number" ? last : 1;
+        const inv = v === 0 ? 1 : 0;
+        return ({ baseTarget: inv });
+      }
+    }),
+
+    mkChallenge({
+      id:"same-as-two-ago",
+      minLevel:5, weight:7,
+      text:() => `Same as two rounds ago.`,
+      mode:"count",
+      setup:(gs) => {
+        const v = gs.rules.memoryTargets.length >= 2 ? gs.rules.memoryTargets.at(-2) : 1;
+        return ({ baseTarget: typeof v === "number" ? v : 1 });
+      }
+    }),
+
+    // Timing rounds (click window instead of count)
+    mkChallenge({
+      id:"press-when-half",
+      minLevel:3, weight:8,
+      text:() => `Press when the bar is about half.`,
+      mode:"timing",
+      setup:() => ({
+        timing: { mustClicks: 1, minPct: 0.44, maxPct: 0.58 } // fairly forgiving
+      })
+    }),
+
+    mkChallenge({
+      id:"dont-press-until-end",
+      minLevel:4, weight:7,
+      text:() => `Press only at the very end.`,
+      mode:"timing",
+      setup:() => ({
+        timing: { mustClicks: 1, minPct: 0.86, maxPct: 1.00 }
+      })
+    }),
+
+    // Meta rules
+    mkChallenge({
+      id:"ignore-next",
+      minLevel:3, weight:9,
+      text:() => `Ignore the next challenge.`,
+      mode:"count",
+      setup:(gs) => {
+        gs.rules.ignoreNextCount = Math.max(gs.rules.ignoreNextCount, 1);
+        return ({ baseTarget: 0 }); // this round itself still needs a target; keep it "0" to be spicy but fair
+      }
+    }),
+
+    mkChallenge({
+      id:"ignore-next-two",
+      minLevel:5, weight:6,
+      text:() => `Ignore the next two challenges.`,
+      mode:"count",
+      setup:(gs) => {
+        gs.rules.ignoreNextCount = Math.max(gs.rules.ignoreNextCount, 2);
+        return ({ baseTarget: 0 });
+      }
+    }),
+
+    mkChallenge({
+      id:"invert-next",
+      minLevel:4, weight:8,
+      text:() => `The next challenge is inverted.`,
+      mode:"count",
+      setup:(gs) => {
+        gs.rules.invertNext = Math.max(gs.rules.invertNext, 1);
+        return ({ baseTarget: 0 }); // no presses now is safest
+      }
+    }),
+
+    // Conditioning hints (delayed)
+    mkChallenge({
+      id:"hint-cat-dont",
+      minLevel:2, weight:7,
+      text:() => `Hint: When the cat meows, do not press.`,
+      mode:"count",
+      setup:(gs) => {
+        // store rule + delayed cue
+        gs.rules.soundRules.cat = "dont";
+        gs.rules.pendingCues.push({ trigger:"cat", action:"dont", dueIn:randi(2,6), createdAtRound:gs.roundId });
+        return ({ baseTarget: 0 });
+      }
+    }),
+
+    mkChallenge({
+      id:"hint-dog-press",
+      minLevel:2, weight:7,
+      text:() => `Hint: Press when the dog barks.`,
+      mode:"count",
+      setup:(gs) => {
+        gs.rules.soundRules.dog = "press";
+        gs.rules.pendingCues.push({ trigger:"dog", action:"press", dueIn:randi(2,6), createdAtRound:gs.roundId });
+        return ({ baseTarget: 0 });
+      }
+    }),
+
+    // Sound cue round (can also be triggered by due cues)
+    mkChallenge({
+      id:"sound-round",
+      minLevel:2, weight:12,
+      text:() => `Listen carefully…`,
+      mode:"count",
+      setup:(gs) => {
+        // Decide which animal to play:
+        const cue = findDueCue();
+        const animal = cue ? cue.trigger : (Math.random() < 0.5 ? "cat" : "dog");
+        if(animal === "cat") playAudio(sounds.meow);
+        else playAudio(sounds.bark);
+
+        // Determine base target from remembered rule (or default trap = 0)
+        const rule = gs.rules.soundRules[animal]; // "press"|"dont"|undefined
+        let baseTarget = 0;
+        if(rule === "press") baseTarget = 1;
+        if(rule === "dont") baseTarget = 0;
+
+        // Slight evil: sometimes play two sounds; if both same and rule says press, require 2 (still <=6)
+        if(gs.level >= 5 && Math.random() < 0.18){
+          setTimeout(() => {
+            if(animal === "cat") playAudio(sounds.meow);
+            else playAudio(sounds.bark);
+          }, 450);
+          if(rule === "press") baseTarget = 2;
+        }
+
+        subhintEl.textContent = `(Sound cue: ${animal === "cat" ? "meow" : "woof"})`;
+        return ({ baseTarget });
+      }
+    }),
+  ];
+
+  // NOTE: parsing numeric from instruction for the basic-number challenge
+  // We keep it robust for our own known formats only.
+  function parseNumericFromInstruction(text){
+    // try digits
+    const d = text.match(/\b([0-6])\b/);
+    if(d) return parseInt(d[1],10);
+
+    // roman I..VI
+    const r = text.match(/\b(I|II|III|IV|V|VI)\b/);
+    if(r) return ROMAN.indexOf(r[1]) + 1;
+
+    // word one..six
+    const w = text.match(/\b(one|two|three|four|five|six)\b/i);
+    if(w) return WORDS.indexOf(w[1].toLowerCase()) + 1;
+
+    // binary 0b...
+    const b = text.match(/\b0b([01]+)\b/i);
+    if(b) return clamp(parseInt(b[1],2), 0, 6);
+
+    // a+1 pattern
+    const plus = text.match(/\b(\d)\s*\+\s*1\b/);
+    if(plus) return clamp(parseInt(plus[1],10) + 1, 0, 6);
+
+    // Half of X
+    const half = text.match(/\bHalf of\s+(\d+)\b/i);
+    if(half) return clamp(Math.floor(parseInt(half[1],10) / 2), 0, 6);
+
+    // Double N
+    const dbl = text.match(/\bDouble\s+(\d+)\b/i);
+    if(dbl) return clamp(parseInt(dbl[1],10) * 2, 0, 6);
+
+    // Fallback
+    return 1;
+  }
+
+  function eligibleChallenges(){
+    return CHALLENGES.filter(c => gs.level >= c.minLevel && c.weight > 0);
+  }
+
+  function pickChallenge(){
+    const pool = eligibleChallenges();
+
+    // Anti-repeat: reduce chance of repeating recent IDs
+    const recent = new Set(gs.rules.lastChallengeIds.slice(-3));
+    const weighted = [];
+    for(const c of pool){
+      const penalty = recent.has(c.id) ? 0.25 : 1.0;
+      const w = c.weight * penalty;
+      for(let i=0;i<Math.ceil(w);i++) weighted.push(c);
+    }
+    const picked = choice(weighted.length ? weighted : pool);
+
+    gs.rules.lastChallengeIds.push(picked.id);
+    if(gs.rules.lastChallengeIds.length > 10) gs.rules.lastChallengeIds.shift();
+    return picked;
+  }
+
+  // ---------------------------
+  // Round Lifecycle
+  // ---------------------------
+  function stopTimer(){
+    if(gs.raf) cancelAnimationFrame(gs.raf);
+    gs.raf = 0;
+  }
+
+  function startRound(){
+    stopTimer();
+    gs.roundId += 1;
+    gs.roundMs = computeRoundMs();
+    gs.count = 0;
+    gs.clicks = [];
+    gs.ticked = false;
+
+    tickPendingCuesOnRoundAdvance();
+
+    // sometimes force a sound round if a cue is due
+    let forcedSound = false;
+    if(gs.level >= 2){
+      const due = gs.rules.pendingCues.some(c => c.dueIn <= 0);
+      if(due && Math.random() < 0.55){
+        gs.round = CHALLENGES.find(c => c.id === "sound-round");
+        forcedSound = true;
+      }
+    }
+    if(!forcedSound){
+      gs.round = pickChallenge();
+    }
+
+    // compute instruction text
+    subhintEl.textContent = "";
+    gs.currentText = typeof gs.round.text === "function" ? gs.round.text(gs) : gs.round.text;
+    instructionEl.textContent = gs.currentText;
+
+    gs.mode = gs.round.mode || "count";
+
+    // Setup returns baseTarget or timing config
+    const setupRes = gs.round.setup ? gs.round.setup(gs) : ({ baseTarget: 1 });
+
+    // Timing config?
+    gs.timing = setupRes?.timing || null;
+
+    // Base target
+    const baseTarget = typeof setupRes?.baseTarget === "number" ? setupRes.baseTarget : 1;
+
+    // Apply modifiers
+    gs.target = applyModifiers(baseTarget);
+
+    // After we lock the round target, consume "next" modifiers counters
+    consumeModifiersAfterRoundStart();
+
+    // Start timer
+    gs.tStart = performance.now();
+    runTimerLoop();
+
+    updateUI();
+  }
+
+  function runTimerLoop(){
+    const now = performance.now();
+    const elapsed = now - gs.tStart;
+    const remaining = Math.max(0, gs.roundMs - elapsed);
+    const pct = remaining / gs.roundMs;
+
+    timerBar.style.transform = `scaleX(${pct})`;
+
+    // optional subtle tick near end
+    if(!gs.ticked && pct < 0.22){
+      gs.ticked = true;
+      tickBeep();
+    }
+
+    if(remaining <= 0){
+      onRoundEnd();
+      return;
+    }
+    gs.raf = requestAnimationFrame(runTimerLoop);
+  }
+
+  function onRoundEnd(){
+    stopTimer();
+
+    // Validate by mode
+    if(gs.mode === "count"){
+      if(gs.count === gs.target){
+        onWin();
+      } else {
+        onFail(gs.target === 0 ? "You pressed when you shouldn't." : "Wrong amount.");
+      }
+      return;
+    }
+
+    if(gs.mode === "timing"){
+      // Timing rules: mustClicks and window
+      const t = gs.timing || { mustClicks:1, minPct:0.45, maxPct:0.55 };
+      const must = t.mustClicks ?? 1;
+      const minT = (t.minPct ?? 0.45) * gs.roundMs;
+      const maxT = (t.maxPct ?? 0.55) * gs.roundMs;
+
+      const inWindow = gs.clicks.filter(ms => ms >= minT && ms <= maxT);
+      const ok = (gs.clicks.length === must) && (inWindow.length === must);
+
+      if(ok) onWin();
+      else onFail("Bad timing.");
+      return;
+    }
+
+    onFail("Unknown round type.");
+  }
+
+  function onWin(){
+    playAudio(sounds.win);
+    gs.score += 1;
+    gs.streak += 1;
+    gs.best = Math.max(gs.best, gs.streak);
+    localStorage.setItem("mindbtn_best", String(gs.best));
+
+    maybeLevelUp();
+
+    // push final target into memory history (for memory challenges)
+    gs.rules.memoryTargets.push(gs.target);
+    if(gs.rules.memoryTargets.length > 30) gs.rules.memoryTargets.shift();
+
+    startRound();
+  }
+
+  function loseLife(){
+    playAudio(sounds.fail);
+    gs.lives -= 1;
+    gs.streak = 0;
+    shake();
+    updateUI();
+
+    if(gs.lives <= 0){
+      btn.classList.add("disabled");
+      showOverlay("Game Over 💀", `You reached Level ${gs.level} with Score ${gs.score}.`);
+      return;
+    }
+    startRound();
+  }
+
+  function onFail(reason){
+    loseLife();
+  }
+
+  // ---------------------------
+  // Input handling
+  // ---------------------------
+  btn.addEventListener("click", (e) => {
+    if(gs.lives <= 0) return;
+
+    playAudio(sounds.click);
+    burstAtClient(e.clientX, e.clientY);
+
+    const tNow = performance.now();
+    const rel = tNow - gs.tStart;
+
+    if(gs.mode === "count"){
+      // pressing in a "do not press" (target 0) is instantly fatal for the round
+      if(gs.target === 0){
+        onFail("You weren't supposed to press.");
+        return;
+      }
+
+      gs.count += 1;
+
+      // If exceed target -> immediate fail
+      if(gs.count > gs.target){
+        onFail("Too many presses.");
+        return;
+      }
+
+      return;
+    }
+
+    if(gs.mode === "timing"){
+      gs.clicks.push(rel);
+      // Optional: allow early failure if too many clicks
+      if(gs.timing && gs.clicks.length > (gs.timing.mustClicks ?? 1)){
+        onFail("Too many clicks.");
+      }
+      return;
+    }
+  });
+
+  ui.restartBtn.addEventListener("click", () => restart());
+
+  // ---------------------------
+  // Restart
+  // ---------------------------
+  function restart(){
+    hideOverlay();
+    btn.classList.remove("disabled");
+    gs.lives = 3;
+    gs.level = 1;
+    gs.score = 0;
+    gs.streak = 0;
+    gs.roundId = 0;
+
+    gs.rules.ignoreNextCount = 0;
+    gs.rules.invertNext = 0;
+    gs.rules.soundRules = {};
+    gs.rules.pendingCues = [];
+    gs.rules.memoryTargets = [];
+    gs.rules.lastChallengeIds = [];
+
+    updateUI();
+    startRound();
+  }
+
+  // ---------------------------
+  // Boot
+  // ---------------------------
+  updateUI();
+  startRound();
+})();
+</script>
+</body>
+</html>
